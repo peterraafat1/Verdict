@@ -58,11 +58,11 @@ local function createModel(color: Color3): Model
 	return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 end
 
--- Sits above the health bar and stays readable from the spawn.
+-- Floats higher than the hit labels, which rise from the head.
 local function addNameTag(dummy: Model, name: string)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(160, 24)
-	billboard.StudsOffset = Vector3.new(0, 4.5, 0)
+	billboard.StudsOffset = Vector3.new(0, 7, 0)
 	billboard.AlwaysOnTop = true
 
 	local label = Instance.new("TextLabel")
