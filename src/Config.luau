@@ -30,7 +30,7 @@ Config.guard = table.freeze({
 })
 
 Config.stun = table.freeze({
-	maxChain = 3, -- Stuns in a row before the target gets a break
+	maxChain = 5, -- Stuns in a row before the target gets a break
 	chainResetTime = 1,
 	immunityTime = 1.5,
 	maxDrift = 12, -- Studs a stunned character may move. Raise it for long knockback

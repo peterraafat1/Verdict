@@ -31,7 +31,7 @@ local function createCharacter(z: number): (any, any)
 end
 
 return {
-	["sprinting cannot cancel a stun, and its speed survives"] = function()
+	["other scripts cannot cancel a stun, and their values survive"] = function()
 		local now = 0
 		local combat = Verdict.new({
 			attacks = { Slash = { damage = 10, stunTime = 1, windupTime = 0, hitAngle = 360 } },
@@ -55,14 +55,16 @@ return {
 		expect(humanoid.JumpHeight, 0)
 
 		humanoid.WalkSpeed = 24
+		humanoid.JumpPower = 70
 		now = 0.5
 		combat:update()
 		expect(humanoid.WalkSpeed, 0, "Speed after sprinting mid-stun")
+		expect(humanoid.JumpPower, 0, "Jump after another script changed it")
 
 		now = 1.1
 		combat:update()
 		expect(humanoid.WalkSpeed, 24, "Speed after the stun")
-		expect(humanoid.JumpPower, 50)
+		expect(humanoid.JumpPower, 70)
 		expect(humanoid.JumpHeight, 7.2)
 	end,
 }

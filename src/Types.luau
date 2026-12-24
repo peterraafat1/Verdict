@@ -143,6 +143,7 @@ export type Options = {
 	modifyDamage: ((damage: number, context: DamageContext) -> number)?,
 	isPathClear: ((from: Vector3, to: Vector3, ignored: { Model }) -> boolean)?,
 	getBody: ((character: Model) -> Body?)?,
+	getOwner: ((character: Model) -> any)?,
 	clock: (() -> number)?,
 }
 

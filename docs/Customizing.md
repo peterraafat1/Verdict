@@ -86,22 +86,32 @@ The guard refills only while it is down. Set `blockingRegenScale` to `0.5` to re
 ## Stuns
 
 ```lua
-stun = { maxChain = 4, immunityTime = 2, maxDrift = 30 }
+stun = { maxChain = 3, immunityTime = 2, maxDrift = 30 }
 ```
 
 | Field | Default | Purpose |
 | --- | --- | --- |
-| `maxChain` | 3 | Stuns in a row before the target becomes immune |
+| `maxChain` | 5 | Stuns in a row before the target becomes immune |
 | `chainResetTime` | 1 | Time without a stun that starts the count again |
 | `immunityTime` | 1.5 | How long the immunity lasts after the last stun |
 | `maxDrift` | 12 | Studs a stunned character may move before being put back |
 
-An immune target still takes damage and effects. A parry always stuns.
+An immune target still takes damage and effects. A parry and a guard break always stun. Set `maxChain` to at least the length of your longest combo.
 
 ## Dodges
 
 ```lua
 dodge = { invincibleTime = 0.35, cooldown = 1.5 }
+```
+
+## Cooldowns after a respawn
+
+A new character starts with fresh cooldowns. To carry them over, tie them to the player.
+
+```lua
+getOwner = function(character)
+	return Players:GetPlayerFromCharacter(character)
+end
 ```
 
 ## Walls

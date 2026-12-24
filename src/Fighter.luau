@@ -1,6 +1,7 @@
 --!strict
 -- Everything the engine remembers about one character.
 local ActiveEffects = require("./ActiveEffects")
+local CooldownBook = require("./CooldownBook")
 local Guard = require("./Guard")
 local Types = require("./Types")
 
@@ -24,8 +25,8 @@ export type Fighter = {
 	guard: Guard.Guard,
 	effects: ActiveEffects.ActiveEffects,
 	swing: Swing?,
-	readyAt: { [string]: number },
-	nextDodgeAt: number,
+	owner: any,
+	cooldowns: CooldownBook.Cooldowns,
 	wantsBlock: boolean,
 	invincibleUntil: number,
 	stunnedUntil: number,
@@ -37,7 +38,7 @@ export type Fighter = {
 
 local Fighter = {}
 
-function Fighter.new(character: Model, body: Body, rules: Rules): Fighter
+function Fighter.new(character: Model, body: Body, rules: Rules, owner: any, cooldowns: CooldownBook.Cooldowns): Fighter
 	return {
 		character = character,
 		body = body,
@@ -45,8 +46,8 @@ function Fighter.new(character: Model, body: Body, rules: Rules): Fighter
 		guard = Guard.new(rules.guard),
 		effects = {},
 		swing = nil,
-		readyAt = {},
-		nextDodgeAt = 0,
+		owner = owner,
+		cooldowns = cooldowns,
 		wantsBlock = false,
 		invincibleUntil = 0,
 		stunnedUntil = 0,
@@ -116,7 +117,7 @@ function Fighter.startSwing(fighter: Fighter, attackName: string, attack: Attack
 		return false, "Blocking"
 	end
 
-	if now < (fighter.readyAt[attackName] or 0) then
+	if now < (fighter.cooldowns.attackReadyAt[attackName] or 0) then
 		return false, "OnCooldown"
 	end
 
@@ -130,7 +131,7 @@ function Fighter.startSwing(fighter: Fighter, attackName: string, attack: Attack
 		recoversAt = endsAt + attack.recoveryTime,
 		hitTargets = {},
 	}
-	fighter.readyAt[attackName] = now + attack.cooldown
+	fighter.cooldowns.attackReadyAt[attackName] = now + attack.cooldown
 
 	return true, nil
 end
@@ -142,12 +143,12 @@ function Fighter.startDodge(fighter: Fighter, now: number): (boolean, Reason?)
 		return false, busyReason
 	end
 
-	if now < fighter.nextDodgeAt then
+	if now < fighter.cooldowns.dodgeReadyAt then
 		return false, "OnCooldown"
 	end
 
 	local dodge = fighter.rules.dodge
-	fighter.nextDodgeAt = now + dodge.cooldown
+	fighter.cooldowns.dodgeReadyAt = now + dodge.cooldown
 	fighter.invincibleUntil = math.max(fighter.invincibleUntil, now + dodge.invincibleTime)
 
 	return true, nil

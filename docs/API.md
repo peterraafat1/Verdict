@@ -15,7 +15,10 @@ Creates a combat instance. Mistakes in the data, such as a misspelled field, rai
 | `modifyDamage` | `(damage, context) -> number` | Crits, armor and buffs |
 | `isPathClear` | `(from, to, ignored) -> boolean` | Replaces the wall check |
 | `getBody` | `(character) -> Body?` | Supports rigs without a Humanoid |
+| `getOwner` | `(character) -> any` | Who the cooldowns belong to. The character by default |
 | `clock` | `() -> number` | Replaces `os.clock`, mostly for tests |
+
+`canHit`, `modifyDamage`, `isPathClear` and `getOwner` must answer right away. If one waits, Verdict logs a warning and treats it as broken.
 
 ## Fighters
 
@@ -24,7 +27,7 @@ Creates a combat instance. Mistakes in the data, such as a misspelled field, rai
 | `combat:addFighter(character)` | `false` when the Humanoid or HumanoidRootPart is missing |
 | `combat:removeFighter(character)` | Nothing. Restores the character's speed |
 
-Characters removed from the game are cleaned up for you. Add the new character after each respawn.
+Characters removed from the game are cleaned up for you. Add the new character after each respawn. Removing and adding the same character keeps its cooldowns.
 
 ## Fighting
 

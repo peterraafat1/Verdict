@@ -56,16 +56,20 @@ function HumanoidBody.new(character: Model): Body?
 	end
 
 	function body.setCanJump(isAllowed: boolean)
-		if isAllowed == canJump then
+		if isAllowed and canJump then
 			return
 		end
 
-		canJump = isAllowed
-
-		if not isAllowed then
-			savedJumpPower, savedJumpHeight = humanoid.JumpPower, humanoid.JumpHeight
+		-- While jumping is off, anything above zero came from another script. Keep its value too.
+		if canJump or humanoid.JumpPower > 0 then
+			savedJumpPower = humanoid.JumpPower
 		end
 
+		if canJump or humanoid.JumpHeight > 0 then
+			savedJumpHeight = humanoid.JumpHeight
+		end
+
+		canJump = isAllowed
 		humanoid.JumpPower = if isAllowed then savedJumpPower else 0
 		humanoid.JumpHeight = if isAllowed then savedJumpHeight else 0
 	end

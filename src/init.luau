@@ -1,9 +1,11 @@
 --!strict
 -- Verdict decides what a hit does. Bring your own hitboxes and animations; it handles the rules.
 local ActiveEffects = require("@self/ActiveEffects")
+local CooldownBook = require("@self/CooldownBook")
 local Definitions = require("@self/Definitions")
 local Facing = require("@self/Facing")
 local Fighter = require("@self/Fighter")
+local GameRule = require("@self/GameRule")
 local Guard = require("@self/Guard")
 local HumanoidBody = require("@self/HumanoidBody")
 local LineOfSight = require("@self/LineOfSight")
@@ -35,8 +37,10 @@ export type Combat = typeof(setmetatable(
 		modifyDamage: ((damage: number, context: DamageContext) -> number)?,
 		isPathClear: (from: Vector3, to: Vector3, ignored: { Model }) -> boolean,
 		getBody: (character: Model) -> Body?,
+		getOwner: ((character: Model) -> any)?,
 		clock: () -> number,
 		fighters: { [Model]: FighterState },
+		cooldownBook: CooldownBook.CooldownBook,
 		verdictListeners: Listeners.Listeners<Verdict>,
 		tickListeners: Listeners.Listeners<EffectTick>,
 		lastUpdateAt: number,
@@ -57,8 +61,10 @@ local function createCombat(options: Options): Combat
 		modifyDamage = options.modifyDamage,
 		isPathClear = options.isPathClear or LineOfSight.isClear,
 		getBody = options.getBody or HumanoidBody.new,
+		getOwner = options.getOwner,
 		clock = clock,
 		fighters = {},
+		cooldownBook = {},
 		verdictListeners = {},
 		tickListeners = {},
 		lastUpdateAt = clock(),
@@ -70,18 +76,7 @@ end
 local function isAllowed(combat: Combat, attacker: Model, target: Model): boolean
 	local canHit = combat.canHit
 
-	if not canHit then
-		return true
-	end
-
-	local succeeded, result = pcall(canHit, attacker, target)
-
-	if not succeeded then
-		warn(`[Verdict] canHit failed: {result}`)
-		return false
-	end
-
-	return result == true
+	return not canHit or GameRule.ask("canHit", false, canHit, attacker, target) == true
 end
 
 -- Checks where the two characters stand: distance, direction and walls.
@@ -107,7 +102,9 @@ local function getPositionProblem(combat: Combat, attacker: FighterState, target
 		table.insert(ignored, character)
 	end
 
-	return if combat.isPathClear(attackerPosition, targetPosition, ignored) then nil else "BehindWall"
+	local isClear = GameRule.ask("isPathClear", false, combat.isPathClear, attackerPosition, targetPosition, ignored)
+
+	return if isClear then nil else "BehindWall"
 end
 
 -- Checks everything that can throw a hit out before the target gets to defend.
@@ -159,24 +156,19 @@ local function getDamage(combat: Combat, verdict: Verdict, attack: Attack): numb
 		return attack.damage
 	end
 
-	local succeeded, result = pcall(modifyDamage, attack.damage, {
+	local damage = GameRule.ask("modifyDamage", attack.damage, modifyDamage, attack.damage, {
 		attacker = verdict.attacker,
 		target = verdict.target,
 		attackName = verdict.attackName,
 		attack = attack,
 	})
 
-	if not succeeded then
-		warn(`[Verdict] modifyDamage failed for "{verdict.attackName}": {result}`)
-		return attack.damage
-	end
-
-	if type(result) ~= "number" or result ~= result then
+	if type(damage) ~= "number" or damage ~= damage then
 		warn(`[Verdict] modifyDamage must return a number for "{verdict.attackName}"`)
 		return attack.damage
 	end
 
-	return math.max(result, 0)
+	return math.max(damage, 0)
 end
 
 local function decideOutcome(attacker: FighterState, target: FighterState, attack: Attack, now: number): Outcome
@@ -228,16 +220,19 @@ local function applyOutcome(
 		return
 	end
 
-	local stunTime = if verdict.outcome == "GuardBroken"
-		then math.max(attack.stunTime, combat.rules.guard.breakStunTime)
-		else attack.stunTime
-
 	for _, effectName in attack.effects do
 		ActiveEffects.apply(target.effects, effectName, combat.effects[effectName], attacker.character, now)
 		table.insert(verdict.effects, effectName)
 	end
 
-	verdict.stunTime = Fighter.stunFromHit(target, stunTime, now)
+	if verdict.outcome == "GuardBroken" then
+		-- Stun immunity must not turn a broken guard into a free refill.
+		verdict.stunTime = math.max(attack.stunTime, combat.rules.guard.breakStunTime)
+		Fighter.stun(target, verdict.stunTime, now)
+	else
+		verdict.stunTime = Fighter.stunFromHit(target, attack.stunTime, now)
+	end
+
 	Fighter.refreshMovement(target, now)
 end
 
@@ -253,7 +248,12 @@ function Combat.addFighter(self: Combat, character: Model): boolean
 		return false
 	end
 
-	self.fighters[character] = Fighter.new(character, body, self.rules)
+	local getOwner = self.getOwner
+	local owner = if getOwner then GameRule.ask("getOwner", nil, getOwner, character) else nil
+	owner = owner or character
+
+	local cooldowns = CooldownBook.open(self.cooldownBook, owner, self.clock())
+	self.fighters[character] = Fighter.new(character, body, self.rules, owner, cooldowns)
 
 	return true
 end
@@ -265,10 +265,12 @@ function Combat.removeFighter(self: Combat, character: Model)
 		return
 	end
 
+	local now = self.clock()
 	self.fighters[character] = nil
+	CooldownBook.close(self.cooldownBook, fighter.owner, now)
 
 	if fighter.body.exists() then
-		Fighter.reset(fighter, self.clock())
+		Fighter.reset(fighter, now)
 	end
 end
 
@@ -397,7 +399,7 @@ function Combat.update(self: Combat)
 	-- Listeners may add or remove fighters, so walk over a copy.
 	for character, fighter in table.clone(self.fighters) do
 		if not fighter.body.exists() then
-			self.fighters[character] = nil
+			self:removeFighter(character)
 			continue
 		end
 
@@ -455,6 +457,7 @@ function Combat.destroy(self: Combat)
 		self:removeFighter(character)
 	end
 
+	table.clear(self.cooldownBook)
 	table.clear(self.verdictListeners)
 	table.clear(self.tickListeners)
 end

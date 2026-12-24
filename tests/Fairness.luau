@@ -155,4 +155,88 @@ return {
 		expect(state.position.Z, 60, "Free again")
 		expect(state.canJump, true)
 	end,
+
+	["a game rule that waits cannot make one swing land twice"] = function()
+		local arena = Arena.new({
+			canHit = function()
+				coroutine.yield()
+				return true
+			end,
+		})
+		local attacker, target = arena.addCharacter(0, 0), arena.addCharacter(0, 5)
+
+		expect(arena.strike(attacker, target, "Slash").reason, "NotAllowed")
+		expect(arena.combat:resolveHit(attacker, target, "Slash").reason, "NotAllowed")
+		expect(arena.getState(target).health, 100)
+	end,
+
+	["a damage rule that waits falls back to the plain damage"] = function()
+		local arena = Arena.new({
+			modifyDamage = function()
+				coroutine.yield()
+				return 50
+			end,
+		})
+		local attacker, target = arena.addCharacter(0, 0), arena.addCharacter(0, 5)
+
+		expect(arena.strike(attacker, target, "Slash").damage, 10)
+	end,
+
+	["breaking a guard stuns through immunity"] = function()
+		local arena = Arena.new({ stun = { maxChain = 1, immunityTime = 60 } })
+		local attacker, defender = arena.addCharacter(0, 5), arena.addCharacter(0, 0)
+
+		arena.strike(attacker, defender, "Slash")
+		arena.wait(1)
+		arena.combat:setBlocking(defender, true)
+
+		local verdict = arena.strike(attacker, defender, "Smash")
+		expect(verdict.outcome, "GuardBroken")
+		expect(verdict.stunTime, 1.5)
+		expect(arena.combat:isStunned(defender), true)
+	end,
+
+	["leaving combat does not clear cooldowns"] = function()
+		local arena = Arena.new({ attacks = { Ultimate = { damage = 50, cooldown = 60 } } })
+		local fighter = arena.addCharacter(0, 0)
+		local combat = arena.combat
+
+		combat:startAttack(fighter, "Ultimate")
+		arena.wait(1)
+		combat:removeFighter(fighter)
+		combat:addFighter(fighter)
+		expect(select(2, combat:startAttack(fighter, "Ultimate")), "OnCooldown")
+
+		arena.wait(60)
+		expect(combat:startAttack(fighter, "Ultimate"), true)
+	end,
+
+	["cooldowns follow the owner through a respawn"] = function()
+		local arena = Arena.new({
+			attacks = { Ultimate = { damage = 50, cooldown = 60 } },
+			getOwner = function()
+				return "Player"
+			end,
+		})
+		local first = arena.addCharacter(0, 0)
+
+		arena.combat:startAttack(first, "Ultimate")
+		arena.getState(first).isPresent = false
+		arena.wait(1)
+
+		local second = arena.addCharacter(0, 0)
+		expect(select(2, arena.combat:startAttack(second, "Ultimate")), "OnCooldown")
+	end,
+
+	["a five hit combo stuns to the end"] = function()
+		local arena = Arena.new()
+		local attacker, target = arena.addCharacter(0, 0), arena.addCharacter(0, 5)
+
+		for hit = 1, 5 do
+			expect(arena.strike(attacker, target, "Slash").stunTime, 0.3, `Hit {hit}`)
+			arena.wait(0.51)
+		end
+
+		expect(arena.strike(attacker, target, "Slash").stunTime, 0, "Hit 6")
+	end,
 }
