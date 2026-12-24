@@ -1,0 +1,18 @@
+{
+	"name": "Verdict Demo",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Verdict": { "$path": "src" },
+			"Demo": { "$path": "demo/shared" }
+		},
+		"ServerScriptService": {
+			"Demo": { "$path": "demo/server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Demo": { "$path": "demo/client" }
+			}
+		}
+	}
+}

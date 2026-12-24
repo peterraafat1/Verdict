@@ -1,0 +1,9 @@
+[package]
+name = "peterraafat1/verdict"
+description = "Hit resolution for Roblox combat games: blocks, parries, stuns, i-frames and effects."
+version = "0.1.0"
+license = "MIT"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+include = ["src", "src/**", "default.project.json", "wally.toml", "README.md", "LICENSE"]
+exclude = ["**"]
