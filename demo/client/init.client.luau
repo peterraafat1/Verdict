@@ -6,12 +6,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local combatRequest = ReplicatedStorage:WaitForChild("CombatRequest") :: RemoteEvent
-local combatFeedback = ReplicatedStorage:WaitForChild("CombatFeedback") :: RemoteEvent
+local Demo = ReplicatedStorage:WaitForChild("Demo")
+local combatRequest = Demo:WaitForChild("CombatRequest") :: RemoteEvent
+local combatFeedback = Demo:WaitForChild("CombatFeedback") :: RemoteEvent
+local hitLabel = Demo:WaitForChild("HitLabel") :: BillboardGui
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local LABEL_LIFETIME = 0.9
-local HELP_TEXT = "Click: light   |   R: heavy   |   Hold F: block   |   Q: dodge"
 
 local LABEL_COLORS: { [string]: Color3 } = {
 	Hit = Color3.fromRGB(255, 255, 255),
@@ -22,26 +23,6 @@ local LABEL_COLORS: { [string]: Color3 } = {
 	Bleed = Color3.fromRGB(230, 70, 70),
 }
 
-local function showHelp()
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "CombatHelp"
-	screen.ResetOnSpawn = false
-
-	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.new(0.5, 0, 1, -90)
-	label.AutomaticSize = Enum.AutomaticSize.XY
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamMedium
-	label.Text = HELP_TEXT
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextSize = 18
-	label.TextStrokeTransparency = 0.6
-	label.Parent = screen
-
-	screen.Parent = playerGui
-end
-
 -- Floats a short label above whoever was hit.
 local function showFeedback(target: Model?, text: string, damage: number)
 	local head = target and target:FindFirstChild("Head")
@@ -50,21 +31,13 @@ local function showFeedback(target: Model?, text: string, damage: number)
 		return
 	end
 
-	local billboard = Instance.new("BillboardGui")
+	local billboard = hitLabel:Clone()
 	billboard.Adornee = head
-	billboard.AlwaysOnTop = true
-	billboard.Size = UDim2.fromOffset(200, 40)
-	billboard.StudsOffset = Vector3.new(math.random(-10, 10) / 10, 2.5, 0)
+	billboard.StudsOffset += Vector3.xAxis * math.random(-10, 10) / 10
 
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.Size = UDim2.fromScale(1, 1)
+	local label = billboard:FindFirstChild("Text") :: TextLabel
 	label.Text = if damage > 0 then `{text}  -{math.round(damage)}` else text
 	label.TextColor3 = LABEL_COLORS[text] or Color3.new(1, 1, 1)
-	label.TextSize = 22
-	label.TextStrokeTransparency = 0.4
-	label.Parent = billboard
 
 	billboard.Parent = playerGui
 	Debris:AddItem(billboard, LABEL_LIFETIME)
@@ -95,4 +68,3 @@ ContextActionService:BindAction("Block", function(_, inputState: Enum.UserInputS
 end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonL2)
 
 combatFeedback.OnClientEvent:Connect(showFeedback)
-showHelp()

@@ -4,10 +4,20 @@
 		"$className": "DataModel",
 		"ReplicatedStorage": {
 			"Verdict": { "$path": "src" },
-			"Demo": { "$path": "demo/shared" }
+			"Demo": {
+				"$path": "demo/shared",
+				"CombatRequest": { "$className": "RemoteEvent" },
+				"CombatFeedback": { "$className": "RemoteEvent" }
+			}
 		},
 		"ServerScriptService": {
 			"Demo": { "$path": "demo/server" }
+		},
+		"Workspace": {
+			"Arena": { "$path": "demo/Arena.rbxmx" }
+		},
+		"StarterGui": {
+			"$path": "demo/interface"
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {

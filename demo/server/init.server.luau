@@ -1,7 +1,6 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Attacks = require(ReplicatedStorage.Demo.Attacks)
 local Dummies = require(script.Dummies)
@@ -14,41 +13,8 @@ local combat = Verdict.new({
 	guard = { parryCooldown = 0 },
 })
 
-local function createRemote(name: string): RemoteEvent
-	local remote = Instance.new("RemoteEvent")
-	remote.Name = name
-	remote.Parent = ReplicatedStorage
-
-	return remote
-end
-
-local combatRequest = createRemote("CombatRequest")
-local combatFeedback = createRemote("CombatFeedback")
-
-local function createWall()
-	local wall = Instance.new("Part")
-	wall.Name = "Wall"
-	wall.Size = Vector3.new(8, 8, 0.5)
-	wall.Position = Vector3.new(24, 4, -17)
-	wall.Anchored = true
-	wall.Parent = Workspace
-end
-
-local function buildArena()
-	local floor = Instance.new("Part")
-	floor.Size = Vector3.new(120, 1, 120)
-	floor.Position = Vector3.new(0, -0.5, 0)
-	floor.Color = Color3.fromRGB(70, 74, 84)
-	floor.Anchored = true
-	floor.Parent = Workspace
-
-	local spawnLocation = Instance.new("SpawnLocation")
-	spawnLocation.Size = Vector3.new(8, 1, 8)
-	spawnLocation.Position = Vector3.new(0, 0.5, 10)
-	spawnLocation.Anchored = true
-	spawnLocation.Duration = 0
-	spawnLocation.Parent = Workspace
-end
+local combatRequest = ReplicatedStorage.Demo:FindFirstChild("CombatRequest") :: RemoteEvent
+local combatFeedback = ReplicatedStorage.Demo:FindFirstChild("CombatFeedback") :: RemoteEvent
 
 -- Everything a client may ask for. Values are checked here because a client can send anything.
 local requests: { [string]: (character: Model, value: unknown) -> () } = {
@@ -108,10 +74,8 @@ end)
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 
-buildArena()
-createWall()
 combat:start()
-Dummies.spawnAll(combat)
+Dummies.runAll(combat)
 
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)

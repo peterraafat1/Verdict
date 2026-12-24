@@ -1,75 +1,69 @@
 --!strict
--- Training dummies, one for each way a hit can end.
-local Players = game:GetService("Players")
+-- Brings the dummies in Workspace.Arena.Dummies to life. Each one's Behavior attribute says what it does.
 local Workspace = game:GetService("Workspace")
 
 local Verdict = require(game:GetService("ReplicatedStorage").Verdict)
 
 type Behavior = (combat: Verdict.Combat, dummy: Model) -> ()
 
-local SPACING = 12
-local ROW_POSITION = Vector3.new(0, 4, -20)
+local ACT_INTERVAL = 0.1
 local RESPAWN_TIME = 3
+
+local dummiesFolder = Workspace:WaitForChild("Arena"):WaitForChild("Dummies")
 
 local Dummies = {}
 
-local behaviors: { { name: string, act: Behavior } } = {
-	{ name = "Idle", act = function() end },
-	{
-		name = "Blocks",
-		act = function(combat, dummy)
-			combat:setBlocking(dummy, true)
-		end,
-	},
-	{
-		name = "Parries",
-		-- Raising the guard again keeps reopening the parry window.
-		act = function(combat, dummy)
-			combat:setBlocking(dummy, false)
-			combat:setBlocking(dummy, true)
-		end,
-	},
-	{
-		name = "Dodges",
-		act = function(combat, dummy)
-			combat:grantInvincibility(dummy, 0.5)
-		end,
-	},
-	-- The arena puts a wall in front of this one.
-	{ name = "Behind a wall", act = function() end },
+local behaviors: { [string]: Behavior } = {
+	Idle = function() end,
+
+	Block = function(combat, dummy)
+		combat:setBlocking(dummy, true)
+	end,
+
+	-- Raising the guard again keeps reopening the parry window.
+	Parry = function(combat, dummy)
+		combat:setBlocking(dummy, false)
+		combat:setBlocking(dummy, true)
+	end,
+
+	Dodge = function(combat, dummy)
+		combat:grantInvincibility(dummy, 0.5)
+	end,
 }
 
-local function spawnDummy(combat: Verdict.Combat, index: number)
-	local behavior = behaviors[index]
-	local dummy =
-		Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
-	local offset = (index - (#behaviors + 1) / 2) * SPACING
+local function runDummy(combat: Verdict.Combat, dummy: Model)
+	local behaviorName = dummy:GetAttribute("Behavior")
+	local behavior = behaviors[behaviorName :: string]
+	local humanoid = dummy:FindFirstChildOfClass("Humanoid")
 
-	dummy.Name = behavior.name
-	-- Turned around to face the players' spawn, so the guard covers their side.
-	dummy:PivotTo(CFrame.new(ROW_POSITION + Vector3.xAxis * offset) * CFrame.Angles(0, math.pi, 0))
-	dummy.Parent = Workspace
-	combat:addFighter(dummy)
+	if not behavior or not humanoid or not combat:addFighter(dummy) then
+		warn(`{dummy:GetFullName()} needs a character rig and a known Behavior, got "{behaviorName}"`)
+		return
+	end
 
-	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
+	-- Copied before the fight, so a fallen dummy comes back exactly as it was placed.
+	local replacement = dummy:Clone()
 
 	task.spawn(function()
 		while humanoid.Health > 0 and dummy.Parent do
-			behavior.act(combat, dummy)
-			task.wait(0.1)
+			behavior(combat, dummy)
+			task.wait(ACT_INTERVAL)
 		end
 	end)
 
 	humanoid.Died:Once(function()
 		task.wait(RESPAWN_TIME)
 		dummy:Destroy()
-		spawnDummy(combat, index)
+		replacement.Parent = dummiesFolder
+		runDummy(combat, replacement)
 	end)
 end
 
-function Dummies.spawnAll(combat: Verdict.Combat)
-	for index in behaviors do
-		spawnDummy(combat, index)
+function Dummies.runAll(combat: Verdict.Combat)
+	for _, dummy in dummiesFolder:GetChildren() do
+		if dummy:IsA("Model") then
+			runDummy(combat, dummy)
+		end
 	end
 end
 

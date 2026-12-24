@@ -1,0 +1,41 @@
+{
+	"className": "ScreenGui",
+	"properties": {
+		"ResetOnSpawn": false
+	},
+	"children": [
+		{
+			"name": "Controls",
+			"className": "TextLabel",
+			"properties": {
+				"BackgroundTransparency": 1,
+				"TextColor3": [
+					1,
+					1,
+					1
+				],
+				"AnchorPoint": [
+					0.5,
+					1
+				],
+				"Position": {
+					"UDim2": [
+						[
+							0.5,
+							0
+						],
+						[
+							1,
+							-90
+						]
+					]
+				},
+				"AutomaticSize": "XY",
+				"Font": "GothamMedium",
+				"Text": "Click: light   |   R: heavy   |   Hold F: block   |   Q: dodge",
+				"TextSize": 18,
+				"TextStrokeTransparency": 0.6
+			}
+		}
+	]
+}

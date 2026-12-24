@@ -76,6 +76,8 @@ rojo build demo.project.json --output demo.rbxl
 
 Open `demo.rbxl` and press Play. Five dummies stand still, block, parry, dodge and hide behind a wall.
 
+The arena is a normal model you can edit in Studio. To add a dummy, copy one inside `Workspace.Arena.Dummies` and set its `Behavior` attribute to `Idle`, `Block`, `Parry` or `Dodge`.
+
 Click for a light attack, `R` for a heavy one, hold `F` to block, `Q` to dodge.
 
 ## Learn more
