@@ -1,0 +1,53 @@
+{
+	"className": "BillboardGui",
+	"properties": {
+		"AlwaysOnTop": true,
+		"Size": {
+			"UDim2": [
+				[
+					0,
+					200
+				],
+				[
+					0,
+					40
+				]
+			]
+		},
+		"StudsOffset": [
+			0,
+			2.5,
+			0
+		]
+	},
+	"children": [
+		{
+			"name": "Text",
+			"className": "TextLabel",
+			"properties": {
+				"BackgroundTransparency": 1,
+				"TextColor3": [
+					1,
+					1,
+					1
+				],
+				"Font": "GothamBold",
+				"Size": {
+					"UDim2": [
+						[
+							1,
+							0
+						],
+						[
+							1,
+							0
+						]
+					]
+				},
+				"Text": "Hit",
+				"TextSize": 22,
+				"TextStrokeTransparency": 0.4
+			}
+		}
+	]
+}
